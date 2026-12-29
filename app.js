@@ -376,7 +376,8 @@
   var EQUIP = [['Weighbridge', 1, 'Timbangan', 'gate'], ['Loading ramp (pintu)', 17, 'Loading ramp', 'ramp'], ['Lori', 65, 'Lori', 'lori'], ['Backhoe loader', 1, 'Loading ramp', 'ramp'], ['Tojok', 5, 'Loading ramp', 'ramp'], ['Transfer carriage', 1, 'Lori', 'lori'], ['Capstand', 2, 'Lori', 'lori'], ['Boiler', 2, 'Boiler', 'boiler'], ['Sterilizer', 3, 'Sterilizer', 'steri'], ['Hoisting crane', 2, 'Hoisting crane', 'hoist'], ['Auto feeder', 2, 'Hoisting crane', 'hoist'], ['Thresher', 3, 'Thresher', 'thresh'], ['Bunch crusher', 1, 'Thresher', 'thresh'], ['Fruit elevator', 2, 'Thresher', 'thresh'], ['Fruit conveyor', 2, 'Thresher', 'thresh'], ['Digester', 4, 'Digester dan press', 'press'], ['Screw press', 4, 'Digester dan press', 'press'], ['Cake breaker conveyor', 1, 'Digester dan press', 'press'], ['Oil gutter', 1, 'Digester dan press', 'press'],
     ['Vibrating screen', 2, 'Klarifikasi', 'clar'], ['Crude oil tank', 1, 'Klarifikasi', 'clar'], ['Balancing tank', 1, 'Klarifikasi', 'clar'], ['Continuous settling tank', 2, 'Klarifikasi', 'clar'], ['Oil tank', 2, 'Klarifikasi', 'clar'], ['Vacuum dryer', 3, 'Klarifikasi', 'clar'], ['Storage tank', 3, 'Tangki CPO', 'tank'], ['Sludge tank', 2, 'Klarifikasi', 'clar'], ['Brush cleaning strainer', 2, 'Klarifikasi', 'clar'], ['Sand cyclone', 1, 'Klarifikasi', 'clar'], ['Buffer tank', 1, 'Klarifikasi', 'clar'], ['Sludge separator', 2, 'Klarifikasi', 'clar'], ['Hot water tank', 1, 'Klarifikasi', 'clar'], ['Bak basin', 1, 'Pengolahan limbah', 'ipal'], ['Fat pit', 1, 'Pengolahan limbah', 'ipal'], ['Deoiling pond', 1, 'Pengolahan limbah', 'ipal'], ['Empty bunch hopper', 1, 'Hoper tankos', 'hoper'], ['Hydro cyclone', '-', 'Stasiun inti', 'kernel'], ['Nut polishing drum', 1, 'Stasiun inti', 'kernel'], ['Turbin', 3, 'Turbin', 'power']];
   var INNER = { lori: 1, steri: 1, hoist: 1, thresh: 1, press: 1, clar: 1, kernel: 1, boiler: 1, power: 1, line: 1 };
-  var seen = true, mutu = 0, naik = 0, shF = 0, qT = 0, qN = 0, qL = 0, qMul = 0, kT = 0, shBaru = true, sunOff = new THREE.Vector3(), kPos = new THREE.Vector3(), kTgt = new THREE.Vector3();
+  var HP = matchMedia('(hover:none) and (pointer:coarse)').matches;
+  var scT = 0, rnT = 0, vX = 0, vY = 0, voX = 0, voY = 0, voOn = false, seen = true, mutu = HP ? 1 : 0, naik = 0, shF = 0, qT = 0, qN = 0, qL = 0, qMul = 0, kT = 0, shBaru = true, sunOff = new THREE.Vector3(), kPos = new THREE.Vector3(), kTgt = new THREE.Vector3();
   function setRoof(on) { roofOn = on; roofs.forEach(function (m) { m.visible = on; }); $('roof').checked = on; }
 
   /* ---------- satu kartu untuk semua penjelasan ---------- */
@@ -422,7 +423,7 @@
     if (t !== lastLive) { lastLive = t; $('cL').textContent = t; $('cL').hidden = !t; }
   }
   function stationCard(id, title) { card({ t: (title || INFO[id][0]).replace(/^\d+ (· )?/, ''), id: id, d: fnOf(id), eq: eqOf(id), more: INFO[id][1] }); }
-  function hello() { card({ t: 'Hai, selamat datang!', d: 'Ini pabrik kelapa sawit dalam bentuk 3D. Geser untuk memutar, gulir atau cubit untuk zoom, dan klik mesin apa saja untuk tahu gunanya.', nav: 'Ikuti perjalanan buah', face: true }); }
+  function hello() { card({ t: 'Hai, selamat datang!', d: 'Ini pabrik kelapa sawit dalam bentuk 3D. ' + (HP ? 'Geser ke samping untuk memutar, cubit untuk zoom, dan ketuk mesin apa saja untuk tahu gunanya.' : 'Geser untuk memutar, gulir untuk zoom, dan klik mesin apa saja untuk tahu gunanya.'), nav: 'Ikuti perjalanan buah', face: true }); }
   /* ---------- keliling pabrik satu putaran ---------- */
   var orb = null, ORB_S = 28;
   function keliling() { orb = matchMedia('(prefers-reduced-motion:reduce)').matches ? null : { t: 0, run: false }; }
@@ -512,11 +513,15 @@
     skyDay = new THREE.Color(0xc3dcee); skyDusk = new THREE.Color(0xf3d3bd); skyNight = new THREE.Color(0x1b2332); tmpC = new THREE.Color();
     raycaster = new THREE.Raycaster(); mouse = new THREE.Vector2(); clock = new THREE.Clock(); v3 = new THREE.Vector3();
     NOISE = noiseTex(); langit(); build();
+    var kel = {}; DATAR.forEach(function (m) { if (m.userData.id || m.parent !== scene) return; m.updateMatrix(); var g = m.geometry.clone().applyMatrix4(m.matrix), k = m.material.uuid; (kel[k] = kel[k] || { m: m.material, g: [] }).g.push(g); scene.remove(m); m.geometry.dispose(); });
+    Object.keys(kel).forEach(function (k) { var m = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(kel[k].g), kel[k].m); m.receiveShadow = true; scene.add(m); });
     var af = renderer.capabilities.getMaxAnisotropy(); scene.traverse(function (o) { if (o.material && o.material.map && o.material.map !== NOISE) { o.material.map.anisotropy = af; o.material.map.needsUpdate = true; } });
     scene.traverse(function (o) { if (o.material && o.material.isMeshStandardMaterial && o.material.metalness > 0.35 && MATS.indexOf(o.material) < 0) { MATS.push(o.material); o.material.envMap = langitTex; } });
     resize(); window.addEventListener('resize', resize);
     cv.addEventListener('pointerdown', function (e) { cv._dx = e.clientX; cv._dy = e.clientY; });
-    cv.addEventListener('pointerup', function (e) { if (Math.abs(e.clientX - cv._dx) + Math.abs(e.clientY - cv._dy) < 6) pick(e); });
+    sentuh(); window.addEventListener('scroll', function () { scT = performance.now(); }, { passive: true });
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); });
+    cv.addEventListener('pointerup', function (e) { if (e.pointerType !== 'touch' && Math.abs(e.clientX - cv._dx) + Math.abs(e.clientY - cv._dy) < 6) pick(e); });
     setRoof(true); controls.minDistance = 14;
     // gulir ke atas = mendekat, gulir ke bawah = menjauh. Kalau sudah paling jauh, guliran diteruskan ke halaman.
     var HOME = camera.position.distanceTo(controls.target);
@@ -531,7 +536,7 @@
       camPos.copy(to).add(v.setLength(n)); camTarget.copy(to); camTarget._go = true;
     };
     $('zIn').addEventListener('click', function () { zoomBy(0.65); }); $('zOut').addEventListener('click', function () { zoomBy(1 / 0.65); });
-    if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; }).observe($('stage'));
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[es.length - 1].intersectionRatio > 0.12; }, { threshold: [0, 0.12, 0.2] }).observe($('stage'));
     ready = true; buildMenu(); applyScene(); loop();
   }
 
@@ -544,9 +549,9 @@
   function pushM(x, y, z, ry) { var m = new THREE.Matrix4().makeRotationY(ry || 0); m.setPosition(x, y, z); MS.push(MS[MS.length - 1].clone().multiply(m)); }
   function popM() { MS.pop(); }
   function bld(cx, cz, w, d, h, rc, id, ry) { pushM(cx, 0, cz, ry || 0); bx(w, h, d, W, 0, h / 2, 0, id); bx(w + 0.7, 0.32, d + 0.7, rc, 0, h + 0.16, 0, id); bx(w + 0.5, 0.2, d + 0.5, G1, 0, 0.1, 0, id); win(0, h * 0.55, d / 2 + 0.04, w * 0.85, Math.max(2, Math.round(w / 2.4)), 'z+', Math.min(1.6, h * 0.35)); win(0, h * 0.55, -d / 2 - 0.04, w * 0.85, Math.max(2, Math.round(w / 2.4)), 'z-', Math.min(1.6, h * 0.35)); bx(1.3, 2.1, 0.12, G2, w * 0.2, 1.05, d / 2 + 0.06, id); popM(); }
-  var FLAT = {}; function flatMat(c, k) { return FLAT[c + k] || (FLAT[c + k] = tekstur(new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }), k, true)); }
-  function rseg(x1, z1, x2, z2, w, c) { var len = Math.hypot(x2 - x1, z2 - z1), m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.1, w), flatMat(c || 0x5b6063, 'aspal')); m.position.set((x1 + x2) / 2, 0.15, (z1 + z2) / 2); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); m.receiveShadow = true; scene.add(m); return m; }
-  function disc(x, z, r, c, y, h) { var m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h || 0.1, 40), flatMat(c, c === 0x5b6063 ? 'aspal' : c === 0xe3ecdc ? 'rumput' : 'beton')); m.position.set(x, y || 0.13, z); m.receiveShadow = true; scene.add(m); return m; }
+  var DATAR = [], FLAT = {}; function flatMat(c, k) { return FLAT[c + k] || (FLAT[c + k] = tekstur(new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }), k, true)); }
+  function rseg(x1, z1, x2, z2, w, c) { var len = Math.hypot(x2 - x1, z2 - z1), m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.1, w), flatMat(c || 0x5b6063, 'aspal')); m.position.set((x1 + x2) / 2, 0.15, (z1 + z2) / 2); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); m.receiveShadow = true; scene.add(m); DATAR.push(m); return m; }
+  function disc(x, z, r, c, y, h) { var m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h || 0.1, 40), flatMat(c, c === 0x5b6063 ? 'aspal' : c === 0xe3ecdc ? 'rumput' : 'beton')); m.position.set(x, y || 0.13, z); m.receiveShadow = true; scene.add(m); DATAR.push(m); return m; }
   function moto(x, z, ry, c) { pushM(x, 0, z, ry); bx(1.7, 0.3, 0.45, c, 0, 0.62, 0, 'umum'); bx(0.7, 0.28, 0.5, 0x2b3036, -0.1, 0.9, 0, 'umum'); bx(0.5, 0.5, 0.45, c, 0.5, 0.95, 0, 'umum'); bx(0.12, 0.12, 0.8, 0x2b3036, 0.75, 1.2, 0, 'umum'); cy(0.33, 0.14, 0x2b3036, 0.75, 0.33, 0, 'umum', { ax: 'z', seg: 10 }); cy(0.33, 0.14, 0x2b3036, -0.75, 0.33, 0, 'umum', { ax: 'z', seg: 10 }); popM(); }
     function car(x, z, ry, c) { pushM(x, 0, z, ry); bx(4.2, 1.0, 1.9, c, 0, 0.85, 0, 'umum'); bx(2.4, 0.8, 1.7, W, -0.2, 1.7, 0, 'umum'); cy(0.38, 0.3, 0x2b3036, 1.3, 0.4, 1.0, 'umum', { ax: 'z', seg: 10 }); cy(0.38, 0.3, 0x2b3036, -1.3, 0.4, 1.0, 'umum', { ax: 'z', seg: 10 }); cy(0.38, 0.3, 0x2b3036, 1.3, 0.4, -1.0, 'umum', { ax: 'z', seg: 10 }); cy(0.38, 0.3, 0x2b3036, -1.3, 0.4, -1.0, 'umum', { ax: 'z', seg: 10 }); popM(); }
   var STP = {};
@@ -1277,7 +1282,13 @@
     if (selected) { var p = 0.5 + 0.5 * Math.sin(tt * 4); selected.forEach(function (m) { if (m.material && m.material.emissive && m.material !== furnaceMat && m !== pileMesh) m.material.emissive.setRGB(0.1 + 0.12 * p, 0.12 + 0.14 * p, 0.05); }); }
     labels.forEach(function (l) { var f = Math.max(0.3, Math.min(1.5, camera.position.distanceTo(l.position) / 150)); l.scale.set(l.userData.bw * f, l.userData.bh * f, 1); });
     if (selSpr && selSpr.visible) { var fs = Math.max(0.7, Math.min(1.3, camera.position.distanceTo(selSpr.position) / 80)); selSpr.scale.set(selSpr.userData.bw * fs, selSpr.userData.bh * fs, 1); }
-    if (seen) { controls.update(); aturBayang(); aturTajam(); renderer.render(scene, camera); }
+    if (seen) {
+      if (vX || vY) { putar(vX, vY); vX *= 0.92; vY *= 0.92; if (Math.abs(vX) + Math.abs(vY) < 0.15) vX = vY = 0; }
+      controls.update(); gerak(); bingkai();
+      var nw = performance.now(), diam = nw - kT > 400, jeda = diam ? (HP ? (mutu > 2 ? 80 : mutu > 1 ? 50 : 30) : mutu > 1 ? 45 : 0) : 0;
+      if ((HP && nw - scT < 180 && diam) || nw - rnT < jeda) return; // saat halaman digulir atau pandangan diam, HP tidak dibebani terus
+      rnT = nw; aturBayang(); aturTajam(); renderer.render(scene, camera);
+    }
   }
 
 
@@ -1313,10 +1324,13 @@
   function jagaMutu() {
     var n = performance.now(), d = n - qL; qL = n; if (!qMul) qMul = n; if (!seen || d > 1500 || n - qMul < 3000) { qT = qN = 0; return; }
     qT += d; if (++qN < 50 && qT < 3000) return; var av = qT / qN; qT = qN = 0;
-    if (av > 36 && mutu < 3) mutu++; else if (av < 19 && mutu > 0 && naik < 2) { mutu--; naik++; }
+    if (av > 36 && mutu < 3) mutu++; else if (av < 19 && n - kT < 300 && mutu > 0 && naik < 2) { mutu--; naik++; }
+  }
+  function gerak() {
+    var n = performance.now(), dk = camera.position.distanceTo(kPos) + controls.target.distanceTo(kTgt), jr = camera.position.distanceTo(controls.target); if (dk > jr * 0.0008) kT = n; kPos.copy(camera.position); kTgt.copy(controls.target);
   }
   function aturTajam() {
-    var n = performance.now(), dk = camera.position.distanceTo(kPos) + controls.target.distanceTo(kTgt), jr = camera.position.distanceTo(controls.target); if (dk > jr * 0.0008) kT = n; kPos.copy(camera.position); kTgt.copy(controls.target);
+    var n = performance.now(), jr = camera.position.distanceTo(controls.target);
     var pr = tajam(); if (mutu && n - kT < 220) pr = Math.max(1, Math.min(pr, [2, 1.6, 1.4, 1.25][mutu])); if (Math.abs(pr - renderer.getPixelRatio()) > 0.01) renderer.setPixelRatio(pr);
     var nr = Math.max(1, Math.min(8, jr * 0.06)); if (Math.abs(nr - camera.near) > nr * 0.15) { camera.near = nr; camera.updateProjectionMatrix(); }
   }
@@ -1326,7 +1340,50 @@
     if (h !== c.right || x !== sun.target.position.x || z !== sun.target.position.z) { c.left = -h; c.right = h; c.top = k > 2 ? 115 : h; c.bottom = -c.top; c.updateProjectionMatrix(); sun.shadow.normalBias = 0.05 + h * 0.0012; sun.target.position.set(x, 0, z); sun.target.updateMatrixWorld(); shBaru = true; }
     sun.position.copy(sunOff).add(sun.target.position); if (shBaru || ++shF % [2, 3, 5, 8][mutu] === 0) { renderer.shadowMap.needsUpdate = true; shBaru = false; }
   }
-  function resize() { var st = $('stage'), w = st.clientWidth, h = st.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1.25 ? Math.min(44, 22 * 1.25 / (w / h)) : 22; if (w / h < 0.8) camera.setViewOffset(w, h, 0, h * 0.13, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
+  function resize() { var st = $('stage'), w = st.clientWidth, h = st.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1.25 ? Math.min(44, 22 * 1.25 / (w / h)) : 22; kT = performance.now(); bingkai(true); }
+  function bingkai(force) { // geser titik pusat pandangan ke bagian layar yang tidak tertutup kartu
+    var w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, c = $('card'), buka = !c.hidden && $('menu').hidden, x = 0, y = 0;
+    if (w < 700 && h > w) { var atas = 84, bawah = buka ? c.offsetTop : h - 80; y = h / 2 - (atas + bawah) / 2; }
+    else if (h < 520 && buka) x = -(c.offsetLeft + c.offsetWidth) / 2;
+    var dx = x - voX, dy = y - voY, jalan = Math.abs(dx) + Math.abs(dy) > 0.5; if (!jalan && !force) return;
+    if (force) { voX = x; voY = y; } else { voX += dx * 0.16; voY += dy * 0.16; kT = performance.now(); }
+    if (Math.abs(voX) + Math.abs(voY) > 1) camera.setViewOffset(w, h, voX, voY, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix();
+  }
+  var _sp = new THREE.Spherical(), _of = new THREE.Vector3();
+  function putar(dx, dy) { var k = 2 * Math.PI / Math.max(420, renderer.domElement.clientHeight); _of.copy(camera.position).sub(controls.target); _sp.setFromVector3(_of); _sp.theta -= dx * k; _sp.phi = Math.max(0.12, Math.min(controls.maxPolarAngle, _sp.phi - dy * k * 0.7)); camera.position.copy(controls.target).add(_of.setFromSpherical(_sp)); }
+  function sentuh() { // sentuhan: geser ke atas/bawah menggulir halaman, ke samping memutar, dua jari zoom dan menggeser, ketuk memilih
+    var st = $('stage'), cv = renderer.domElement, g = null, L2 = { passive: false, capture: true };
+    function dua(t) { return { d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 }; }
+    function henti() { orb = null; camTarget._go = false; vX = vY = 0; }
+    st.addEventListener('touchstart', function (e) {
+      if (e.target !== cv) return; e.stopPropagation(); var t = e.touches; vX = vY = 0;
+      if (t.length === 1) g = { n: 1, x: t[0].clientX, y: t[0].clientY, x0: t[0].clientX, y0: t[0].clientY, at: performance.now(), jauh: 0 };
+      else if (t.length === 2) { e.preventDefault(); henti(); g = { n: 2, q: dua(t), jauh: 99 }; }
+    }, L2);
+    st.addEventListener('touchmove', function (e) {
+      if (e.target !== cv || !g) return; e.stopPropagation(); var t = e.touches;
+      if (g.n === 1 && t.length === 1) {
+        var x = t[0].clientX, y = t[0].clientY; g.jauh = Math.max(g.jauh, Math.hypot(x - g.x0, y - g.y0)); if (g.jauh < 9 && !(Math.abs(y - g.y0) > 3)) return;
+        if (!g.jalan && Math.abs(y - g.y0) > Math.abs(x - g.x0) * 1.2) { g.lepas = true; } if (g.lepas) return; // geseran tegak: biarkan halaman bergulir
+        if (g.jauh < 9) return;
+        if (e.cancelable) e.preventDefault(); if (!g.jalan) { g.jalan = true; henti(); g.x = x; g.y = y; return; }
+        putar(x - g.x, y - g.y); g.vx = x - g.x; g.vy = y - g.y; g.vt = performance.now(); g.x = x; g.y = y;
+      } else if (t.length === 2) {
+        if (e.cancelable) e.preventDefault(); var q = dua(t); if (g.n !== 2) { g = { n: 2, q: q, jauh: 99 }; return; }
+        _of.copy(camera.position).sub(controls.target); var len = _of.length(), baru = Math.max(controls.minDistance, Math.min(420, len * g.q.d / Math.max(20, q.d))); _of.setLength(baru);
+        var k = 2 * baru * Math.tan(camera.fov * Math.PI / 360) / renderer.domElement.clientHeight, a = Math.atan2(_of.x, _of.z), mx = -(q.x - g.q.x) * k, my = -(q.y - g.q.y) * k * 1.3;
+        controls.target.x = Math.max(-150, Math.min(150, controls.target.x + Math.cos(a) * mx + Math.sin(a) * my)); controls.target.z = Math.max(-90, Math.min(90, controls.target.z - Math.sin(a) * mx + Math.cos(a) * my));
+        camera.position.copy(controls.target).add(_of); g.q = q;
+      }
+    }, L2);
+    st.addEventListener('touchend', function (e) {
+      if (e.target !== cv) return; e.stopPropagation(); if (!g) return;
+      if (g.n === 1 && g.jauh < 12 && performance.now() - g.at < 600) { if (e.cancelable) e.preventDefault(); pick({ clientX: g.x0, clientY: g.y0 }); }
+      else if (g.jalan && performance.now() - g.vt < 60) { vX = Math.max(-26, Math.min(26, g.vx)); vY = Math.max(-14, Math.min(14, g.vy)); }
+      if (e.touches.length) g = { n: 1, x: e.touches[0].clientX, y: e.touches[0].clientY, x0: 0, y0: 0, at: 0, jauh: 99, jalan: true }; else g = null;
+    }, L2);
+    st.addEventListener('touchcancel', function (e) { if (e.target === cv) { e.stopPropagation(); g = null; } }, L2);
+  }
   function select(id, title) {
     if (selected) selected.forEach(function (m) { if (m.material && m.material.emissive && m.material !== furnaceMat && m !== pileMesh) m.material.emissive.setRGB(0, 0, 0); });
     selected = null;
@@ -1339,9 +1396,10 @@
     mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(mouse, camera);
     var hit = raycaster.intersectObjects(pickables, false)[0];
+    if (!hit && HP) [[14, 0], [-14, 0], [0, 14], [0, -14], [22, 22], [-22, -22], [22, -22], [-22, 22]].some(function (o) { mouse.set(((e.clientX + o[0] - r.left) / r.width) * 2 - 1, -((e.clientY + o[1] - r.top) / r.height) * 2 + 1); raycaster.setFromCamera(mouse, camera); return (hit = raycaster.intersectObjects(pickables, false)[0]); });
     if (tourOn) endTour(); menu(false);
     if (!hit) { select(null); return; }
-    var bd = 22, bn = null, bp = null; LABELS.forEach(function (l) { var d = hit.point.distanceTo(new THREE.Vector3(l.p[0], hit.point.y, l.p[2])); if (d < bd) { bd = d; bn = l.t; bp = l.p; } });
+    var bd = 22, bn = null, bp = null, hid = hit.object.userData.id; LABELS.forEach(function (l) { if (l.id && l.id !== hid) return; var d = hit.point.distanceTo(new THREE.Vector3(l.p[0], hit.point.y, l.p[2])); if (d < bd) { bd = d; bn = l.t; bp = l.p; } });
     select(hit.object.userData.id, bn);
     showName(bn || INFO[hit.object.userData.id][0], bp || [hit.point.x, hit.point.y + 5, hit.point.z], 52);
   }
